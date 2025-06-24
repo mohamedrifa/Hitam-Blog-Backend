@@ -50,6 +50,18 @@ exports.getDraftsByUser = async (req, res) => {
 };
 
 
+
+exports.getBlogsByUserPublished = async (req, res) => {
+  try {
+    const { user_id } = req.query;
+    console.log(user_id)
+    const drafts = await Blog.find({ status: 'published', user_id });
+    res.json(drafts);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
 exports.getBlogsByWebsite = async (req, res) => {
   try {
     const { site } = req.query;
@@ -84,6 +96,20 @@ exports.updateBlog = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+exports.getById= async(req,res)=>{
+
+  try {
+    const blog = await Blog.findOne({ _id: req.params.id });
+    if (!blog) return res.status(404).json({ error: 'Not found' });
+
+    const galleryImages = await BlogGalleryImage.find({ blog_id: blog._id });
+    res.json({ blog, galleryImages });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+
+}
 
 exports.deleteBlog = async (req, res) => {
   try {

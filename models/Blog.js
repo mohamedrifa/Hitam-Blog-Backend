@@ -9,7 +9,6 @@ const blogSchema = new mongoose.Schema({
   status: { type: String, enum: ['draft', 'published'], default: 'draft' },
   published_at: Date,
   website_code: String,
-  website_name: String,
   created_at: { type: Date, default: Date.now },
   updated_at: { type: Date, default: Date.now },
 });

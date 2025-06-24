@@ -74,7 +74,6 @@ http://localhost:5000/api
   "status": "draft | published",
   "published_at": "ISO timestamp",
   "website_code": "string",
-  "website_name": "string",
   "user_id": "ObjectId",
   "galleryImages": [
     {
