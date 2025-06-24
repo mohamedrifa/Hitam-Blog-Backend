@@ -32,12 +32,16 @@ exports.createBlog = async (req, res) => {
 
 exports.getAllBlogs = async (req, res) => {
   try {
-    const blogs = await Blog.find().sort({ created_at: -1 });
-    res.json(blogs);
+    const count = await Blog.countDocuments();
+    res.json({
+      count,
+     
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };
+
 
 exports.getDraftsByUser = async (req, res) => {
   try {
@@ -54,7 +58,7 @@ exports.getDraftsByUser = async (req, res) => {
 exports.getBlogsByUserPublished = async (req, res) => {
   try {
     const { user_id } = req.query;
-    console.log(user_id)
+   
     const drafts = await Blog.find({ status: 'published', user_id });
     res.json(drafts);
   } catch (err) {
