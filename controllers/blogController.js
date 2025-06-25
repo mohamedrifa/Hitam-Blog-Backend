@@ -32,15 +32,35 @@ exports.createBlog = async (req, res) => {
 
 exports.getAllBlogs = async (req, res) => {
   try {
-    const count = await Blog.countDocuments();
+    const { page = 1, limit = 10, status, website_code } = req.query;
+
+    // Build filter object
+    const filter = {};
+    if (status) filter.status = status;
+    if (website_code) filter.website_code = website_code;
+
+    // Count total documents with filter
+    const count = await Blog.countDocuments(filter);
+
+    // Get paginated blogs with filter
+    const blogs = await Blog.find(filter)
+      .sort({ created_at: -1 })
+      .skip((page - 1) * limit)
+      .limit(Number(limit));
+
     res.json({
       count,
-     
+      page: Number(page),
+      limit: Number(limit),
+      totalPages: Math.ceil(count / limit),
+      blogs
     });
+
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };
+
 
 
 exports.getDraftsByUser = async (req, res) => {
