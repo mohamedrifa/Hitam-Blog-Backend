@@ -3,8 +3,8 @@ const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const bodyParser = require('body-parser');
 const cors = require('cors');
-const jobRoutes = require('./src/routers/jobRoutes');
-const contactRoutes = require('./src/routers/contactRoutes');
+const jobRoutes = require('./routes/jobRoutes');
+const contactRoutes = require('./routes/contactRoutes');
 
 dotenv.config();
 const app = express();
