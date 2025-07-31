@@ -1,7 +1,8 @@
 const Job = require('../models/job');
 const Apply = require('../models/apply');
 const nodemailer = require('nodemailer');
-
+const dotenv = require('dotenv');
+dotenv.config();
 
 // Upload new job 
 const transporter = nodemailer.createTransport({
