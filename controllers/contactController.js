@@ -1,6 +1,7 @@
 const nodemailer = require('nodemailer');
 const { Contact } = require('../models/contact');
-
+const dotenv = require('dotenv');
+dotenv.config();
 
 
 
