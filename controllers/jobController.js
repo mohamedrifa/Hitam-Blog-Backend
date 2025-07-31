@@ -50,9 +50,13 @@ exports.applyToJob = async (req, res) => {
 
     res.status(201).json({ success: true, message: 'Application submitted and email sent to admin' });
   } catch (err) {
-    console.error('Apply error:', err);
-    res.status(500).json({ success: false, message: 'Server Error' });
-  }
+  console.error('🔥 Apply error:', err);             // full error
+  console.error('🔥 Email credentials:', {
+    user: process.env.SERVERBYT_EMAIL_USER,
+    pass: process.env.SERVERBYT_EMAIL_PASSWORD ? '***' : 'MISSING'
+  });
+  res.status(500).json({ success: false, message: 'Server Error', error: err.message });
+}
 };
 
 // Get all applications (with job details)
