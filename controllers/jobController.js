@@ -124,6 +124,8 @@ exports.getAllJobs = async (req, res) => {
   try {
     const { company } = req.query;
 
+    console.log("check this working in log");
+
     // Build query object
     const query = {};
     if (company) {
