@@ -17,10 +17,13 @@ const transporter = nodemailer.createTransport({
 
 // Apply to a Job
 exports.applyToJob = async (req, res) => {
+  console.log("🚀 /api/jobs/apply HIT");
+  console.log("📨 Payload received:", req.body);
+  console.log("📦 ENV USER:", process.env.SERVERBYT_EMAIL_USER || "NOT SET");
+  console.log("📦 ENV PASS:", process.env.SERVERBYT_EMAIL_PASSWORD ? "SET" : "MISSING");
+
   try {
     const { name, email, phone, jobId, resumeLink } = req.body;
-
-  
 
     if (!name || !email || !phone || !jobId || !resumeLink) {
       return res.status(400).json({ message: 'All fields are required' });
@@ -32,7 +35,7 @@ exports.applyToJob = async (req, res) => {
     // Send email to admin
     const mailOptions = {
       from: `"Job Portal" <${process.env.SERVERBYT_EMAIL_USER}>`,
-      to: 'prasanna.s@hitamgroups.com', 
+      to: 'prasanna.s@hitamgroups.com',
       subject: `New Job Application from ${name}`,
       html: `
         <h3>New Job Application Submitted</h3>
@@ -49,14 +52,15 @@ exports.applyToJob = async (req, res) => {
     await transporter.sendMail(mailOptions);
 
     res.status(201).json({ success: true, message: 'Application submitted and email sent to admin' });
+
   } catch (err) {
-  console.error('🔥 Apply error:', err);             // full error
-  console.error('🔥 Email credentials:', {
-    user: process.env.SERVERBYT_EMAIL_USER,
-    pass: process.env.SERVERBYT_EMAIL_PASSWORD ? '***' : 'MISSING'
-  });
-  res.status(500).json({ success: false, message: 'Server Error', error: err.message });
-}
+    console.error('🔥 Apply error:', err);
+    console.error('🔥 Email credentials:', {
+      user: process.env.SERVERBYT_EMAIL_USER,
+      pass: process.env.SERVERBYT_EMAIL_PASSWORD ? '***' : 'MISSING'
+    });
+    res.status(500).json({ success: false, message: 'Server Error', error: err.message });
+  }
 };
 
 // Get all applications (with job details)
