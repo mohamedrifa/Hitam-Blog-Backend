@@ -16,11 +16,10 @@ const transporter = nodemailer.createTransport({
 });
 
 // Apply to a Job
+// Apply to a Job (with job title in email)
 exports.applyToJob = async (req, res) => {
   console.log("🚀 /api/jobs/apply HIT");
   console.log("📨 Payload received:", req.body);
-  console.log("📦 ENV USER:", process.env.SERVERBYT_EMAIL_USER || "NOT SET");
-  console.log("📦 ENV PASS:", process.env.SERVERBYT_EMAIL_PASSWORD ? "SET" : "MISSING");
 
   try {
     const { name, email, phone, jobId, resumeLink } = req.body;
@@ -29,37 +28,45 @@ exports.applyToJob = async (req, res) => {
       return res.status(400).json({ message: 'All fields are required' });
     }
 
-    const application = new Apply({ name, email, phone, jobId, resumeLink });
-    await application.save();
+    // 1) Fetch job to get title (and other fields)
+    const job = await Job.findById(jobId).lean();
+    if (!job) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
 
-    // Send email to admin
+    // 2) Save application
+    const application = await Apply.create({ name, email, phone, jobId, resumeLink });
+
+    // 3) Send email with job title (and company/location if you like)
     const mailOptions = {
       from: `"Job Portal" <${process.env.SERVERBYT_EMAIL_USER}>`,
       to: 'prasanna.s@hitamgroups.com',
-      subject: `New Job Application from ${name}`,
+      subject: `New Job Application: ${job.jobTitle} — ${name}`,
       html: `
         <h3>New Job Application Submitted</h3>
+        <p><strong>Job Title:</strong> ${job.jobTitle}</p>
+        <p><strong>Company:</strong> ${job.company || '-'}</p>
+        <p><strong>Location:</strong> ${job.location || '-'}</p>
+        <hr/>
         <p><strong>Name:</strong> ${name}</p>
         <p><strong>Email:</strong> ${email}</p>
         <p><strong>Phone:</strong> ${phone}</p>
-        <p><strong>Job ID:</strong> ${jobId}</p>
-        <p><strong>Resume Link:</strong> <a href="${resumeLink}" target="_blank">View Resume</a></p>
-        <hr/>
-        <p style="font-size: 12px; color: gray;">Submitted on ${new Date().toLocaleString()}</p>
+        <p><strong>Resume Link:</strong> <a href="${resumeLink}" target="_blank" rel="noreferrer">View Resume</a></p>
+        <p style="font-size:12px;color:gray;">Submitted on ${new Date().toLocaleString()}</p>
       `
     };
 
     await transporter.sendMail(mailOptions);
 
-    res.status(201).json({ success: true, message: 'Application submitted and email sent to admin' });
+    return res.status(201).json({
+      success: true,
+      message: 'Application submitted and email sent to admin',
+      data: { applicationId: application._id }
+    });
 
   } catch (err) {
     console.error('🔥 Apply error:', err);
-    console.error('🔥 Email credentials:', {
-      user: process.env.SERVERBYT_EMAIL_USER,
-      pass: process.env.SERVERBYT_EMAIL_PASSWORD ? '***' : 'MISSING'
-    });
-    res.status(500).json({ success: false, message: 'Server Error', error: err.message });
+    return res.status(500).json({ success: false, message: 'Server Error', error: err.message });
   }
 };
 
