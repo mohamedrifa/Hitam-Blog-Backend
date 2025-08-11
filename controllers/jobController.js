@@ -16,21 +16,8 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-const sendMail = async (mailto, subject, htmlContent) => {
-  try {
-    await transporter.sendMail({
-      from: `"Job Portal" <${process.env.SERVERBYT_EMAIL_USER}>`,
-      to: mailto,   
-      subject: subject,
-      html: htmlContent,
-    });
-    return { success: true, message: 'Email sent successfully' };
-  } catch (error) { 
-    console.error('Error sending email:', error);
-    return { success: false, message: 'Failed to send email', error: error.message };
-  }
-};
-
+// Apply to a Job
+// Apply to a Job (with job title in email)
 exports.applyToJob = async (req, res) => {
   console.log("🚀 /api/jobs/apply HIT");
   console.log("📨 Payload received:", req.body);
@@ -43,62 +30,45 @@ exports.applyToJob = async (req, res) => {
       return res.status(400).json({ message: 'All fields are required' });
     }
 
-    // Save to DB
-    const application = new Apply({ name, email, phone, jobId, resumeLink });
-    await application.save();
+    // 1) Fetch job to get title (and other fields)
+    const job = await Job.findById(jobId).lean();
+    if (!job) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
 
-    const adminMailOptions = {
+    // 2) Save application
+    const application = await Apply.create({ name, email, phone, jobId, resumeLink });
+
+    // 3) Send email with job title (and company/location if you like)
+    const mailOptions = {
       from: `"Job Portal" <${process.env.SERVERBYT_EMAIL_USER}>`,
-      to: 'hitamvidyadigital@gmail.com',
-      subject: `New Job Application from ${name}`,
+      to: 'prasanna.s@hitamgroups.com',
+      subject: `New Job Application: ${job.jobTitle} — ${name}`,
       html: `
         <h3>New Job Application Submitted</h3>
+        <p><strong>Job Title:</strong> ${job.jobTitle}</p>
+        <p><strong>Company:</strong> ${job.company || '-'}</p>
+        <p><strong>Location:</strong> ${job.location || '-'}</p>
+        <hr/>
         <p><strong>Name:</strong> ${name}</p>
         <p><strong>Email:</strong> ${email}</p>
         <p><strong>Phone:</strong> ${phone}</p>
-        <p><strong>Job ID:</strong> ${jobId}</p>
-        <p><strong>Resume Link:</strong> <a href="${resumeLink}" target="_blank">View Resume</a></p>
-        <hr/>
-        <p style="font-size: 12px; color: gray;">Submitted on ${new Date().toLocaleString()}</p>
+        <p><strong>Resume Link:</strong> <a href="${resumeLink}" target="_blank" rel="noreferrer">View Resume</a></p>
+        <p style="font-size:12px;color:gray;">Submitted on ${new Date().toLocaleString()}</p>
       `
     };
 
     await transporter.sendMail(adminMailOptions);
 
-    const userMailOptions = {
-      from: `"Job Portal" <${process.env.SERVERBYT_EMAIL_USER}>`,
-      to: email,
-      subject: `Application Received - Thank You, ${name}`,
-      html: `
-        <h3>Hi ${name},</h3>
-        <p>Thank you for applying for the position (Job ID: ${jobId}).</p>
-        <p>We have received your application and our HR team will review it soon.</p>
-        <p><strong>Summary of your application:</strong></p>
-        <ul>
-          <li><strong>Name:</strong> ${name}</li>
-          <li><strong>Email:</strong> ${email}</li>
-          <li><strong>Phone:</strong> ${phone}</li>
-          <li><strong>Resume:</strong> <a href="${resumeLink}" target="_blank">View Resume</a></li>
-        </ul>
-        <br/>
-        <p>Best regards,</p>
-        <p><strong>HR Team</strong></p>
-        <hr/>
-        <p style="font-size: 12px; color: gray;">This is an automated email. Please do not reply.</p>
-      `
-    };
-
-    await transporter.sendMail(userMailOptions);
-
-    // Response to frontend
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
-      message: 'Application submitted, email sent to admin and applicant'
+      message: 'Application submitted and email sent to admin',
+      data: { applicationId: application._id }
     });
 
   } catch (err) {
     console.error('🔥 Apply error:', err);
-    res.status(500).json({ success: false, message: 'Server Error', error: err.message });
+    return res.status(500).json({ success: false, message: 'Server Error', error: err.message });
   }
 };
 
