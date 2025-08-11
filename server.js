@@ -5,6 +5,7 @@ const bodyParser = require('body-parser');
 const cors = require('cors');
 const jobRoutes = require('./routes/jobRoutes');
 const contactRoutes = require('./routes/contactRoutes');
+const contactFormRoutes = require('./routes/contactFormRoutes');
 
 dotenv.config();
 const app = express();
@@ -21,6 +22,7 @@ app.use('/api/blogs', require('./routes/blogRoutes'));
 app.use('/api/blogs/extras', require('./routes/blogExtrasRoutes'));
 app.use('/api/jobs', jobRoutes);
 app.use('/api/contact', contactRoutes);
+app.use('/api/form', contactFormRoutes);
 const PORT = process.env.PORT || 5000;
 
 console.log("🔥 Console logging test: Server started");

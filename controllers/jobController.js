@@ -6,36 +6,50 @@ dotenv.config();
 
 // Upload new job 
 const transporter = nodemailer.createTransport({
-  host: 'smtp.hitamvidhya.com',
-  port: 465,
-  secure: true,
+  service: 'gmail', // or use host: 'smtp.gmail.com'
+  host: 'smtp.gmail.com',
+  port: 465, // use 587 if secure is false
+  secure: true, // true for port 465, false for port 587
   auth: {
-    user: process.env.SERVERBYT_EMAIL_USER,
-    pass: process.env.SERVERBYT_EMAIL_PASSWORD,
+    user: 'hitamvidhyadigital@gmail.com', // your Gmail address
+    pass: 'uouy pgak fqwo aamb', // App Password from Google, NOT your Gmail password
   },
 });
 
-// Apply to a Job
+const sendMail = async (mailto, subject, htmlContent) => {
+  try {
+    await transporter.sendMail({
+      from: `"Job Portal" <${process.env.SERVERBYT_EMAIL_USER}>`,
+      to: mailto,   
+      subject: subject,
+      html: htmlContent,
+    });
+    return { success: true, message: 'Email sent successfully' };
+  } catch (error) { 
+    console.error('Error sending email:', error);
+    return { success: false, message: 'Failed to send email', error: error.message };
+  }
+};
+
 exports.applyToJob = async (req, res) => {
   console.log("🚀 /api/jobs/apply HIT");
   console.log("📨 Payload received:", req.body);
-  console.log("📦 ENV USER:", process.env.SERVERBYT_EMAIL_USER || "NOT SET");
-  console.log("📦 ENV PASS:", process.env.SERVERBYT_EMAIL_PASSWORD ? "SET" : "MISSING");
 
   try {
     const { name, email, phone, jobId, resumeLink } = req.body;
 
+    // Validate
     if (!name || !email || !phone || !jobId || !resumeLink) {
       return res.status(400).json({ message: 'All fields are required' });
     }
 
+    // Save to DB
     const application = new Apply({ name, email, phone, jobId, resumeLink });
     await application.save();
 
-    // Send email to admin
-    const mailOptions = {
+    const adminMailOptions = {
       from: `"Job Portal" <${process.env.SERVERBYT_EMAIL_USER}>`,
-      to: 'prasanna.s@hitamgroups.com',
+      to: 'hitamvidyadigital@gmail.com',
       subject: `New Job Application from ${name}`,
       html: `
         <h3>New Job Application Submitted</h3>
@@ -49,16 +63,41 @@ exports.applyToJob = async (req, res) => {
       `
     };
 
-    await transporter.sendMail(mailOptions);
+    await transporter.sendMail(adminMailOptions);
 
-    res.status(201).json({ success: true, message: 'Application submitted and email sent to admin' });
+    const userMailOptions = {
+      from: `"Job Portal" <${process.env.SERVERBYT_EMAIL_USER}>`,
+      to: email,
+      subject: `Application Received - Thank You, ${name}`,
+      html: `
+        <h3>Hi ${name},</h3>
+        <p>Thank you for applying for the position (Job ID: ${jobId}).</p>
+        <p>We have received your application and our HR team will review it soon.</p>
+        <p><strong>Summary of your application:</strong></p>
+        <ul>
+          <li><strong>Name:</strong> ${name}</li>
+          <li><strong>Email:</strong> ${email}</li>
+          <li><strong>Phone:</strong> ${phone}</li>
+          <li><strong>Resume:</strong> <a href="${resumeLink}" target="_blank">View Resume</a></li>
+        </ul>
+        <br/>
+        <p>Best regards,</p>
+        <p><strong>HR Team</strong></p>
+        <hr/>
+        <p style="font-size: 12px; color: gray;">This is an automated email. Please do not reply.</p>
+      `
+    };
+
+    await transporter.sendMail(userMailOptions);
+
+    // Response to frontend
+    res.status(201).json({
+      success: true,
+      message: 'Application submitted, email sent to admin and applicant'
+    });
 
   } catch (err) {
     console.error('🔥 Apply error:', err);
-    console.error('🔥 Email credentials:', {
-      user: process.env.SERVERBYT_EMAIL_USER,
-      pass: process.env.SERVERBYT_EMAIL_PASSWORD ? '***' : 'MISSING'
-    });
     res.status(500).json({ success: false, message: 'Server Error', error: err.message });
   }
 };
@@ -80,6 +119,7 @@ exports.getAllApplications = async (req, res) => {
 };
 
 
+// controllers/jobController.js
 exports.uploadJob = async (req, res) => {
   try {
     const {
@@ -88,23 +128,27 @@ exports.uploadJob = async (req, res) => {
       location,
       jobDescription,
       jobType,
-      salary
+      salary,
+      experience
     } = req.body;
-
-
 
     // Validate required fields
     if (!jobTitle || !company || !location || !jobDescription) {
-      return res.status(400).json({ message: 'Please fill all required fields' });
+      return res.status(400).json({
+        success: false,
+        message: 'Please fill all required fields'
+      });
     }
 
+    // Create and save job to DB
     const newJob = new Job({
       jobTitle,
       company,
       location,
       jobDescription,
       jobType,
-      salary
+      salary,
+      experience,
     });
 
     await newJob.save();
@@ -114,11 +158,19 @@ exports.uploadJob = async (req, res) => {
       message: 'Job uploaded successfully',
       data: newJob
     });
+
   } catch (err) {
     console.error('Error uploading job:', err);
-    res.status(500).json({ success: false, message: 'Server Error' });
+    res.status(500).json({
+      success: false,
+      message: 'Server Error',
+      error: err.message
+    });
   }
 };
+
+
+
 
 exports.getAllJobs = async (req, res) => {
   try {
@@ -141,6 +193,53 @@ exports.getAllJobs = async (req, res) => {
     });
   } catch (err) {
     console.error('Error fetching jobs:', err);
+    res.status(500).json({ success: false, message: 'Server Error' });
+  }
+};
+
+exports.updateJob = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updateData = req.body;
+
+    // Validate required fields
+    if (!updateData.jobTitle || !updateData.company || !updateData.location || !updateData.jobDescription) {
+      return res.status(400).json({ message: 'Please fill all required fields' });
+    }
+
+    const updatedJob = await Job.findByIdAndUpdate(id, updateData, { new: true });
+
+    if (!updatedJob) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Job updated successfully',
+      data: updatedJob
+    });
+  } catch (err) {
+    console.error('Error updating job:', err);
+    res.status(500).json({ success: false, message: 'Server Error' });
+  }
+}
+
+exports.deleteJob = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const deletedJob = await Job.findByIdAndDelete(id);
+
+    if (!deletedJob) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Job deleted successfully'
+    });
+  } catch (err) {
+    console.error('Error deleting job:', err);
     res.status(500).json({ success: false, message: 'Server Error' });
   }
 };
