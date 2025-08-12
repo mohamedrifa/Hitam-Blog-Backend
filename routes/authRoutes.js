@@ -8,3 +8,5 @@ router.get('/user/:id', authController.getUser);
 router.post('/change-password', authController.changePassword);
 
 module.exports = router;
+
+
