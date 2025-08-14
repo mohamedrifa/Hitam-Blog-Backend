@@ -16,7 +16,6 @@ const transporter = nodemailer.createTransport({
   tls: { minVersion: 'TLSv1.2' },   
 });
 
-
 transporter.verify()
   .then(() => console.log('SMTP ready'))
   .catch(err => console.error('SMTP verify failed:', err.message));
